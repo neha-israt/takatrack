@@ -1,0 +1,6 @@
+{
+  "name": "TakaTrack Student Edition",
+  "description": "Smart student personal finance & MFS expense manager for university students in Bangladesh, featuring bKash, Nagad, Rocket tracking, campus mess meal split, and tuition earnings manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

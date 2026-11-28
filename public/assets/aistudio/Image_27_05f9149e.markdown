@@ -1,0 +1,239 @@
+---
+name: TakaTrack Student Edition
+colors:
+  surface: '#faf8ff'
+  surface-dim: '#d2d9f4'
+  surface-bright: '#faf8ff'
+  surface-container-lowest: '#ffffff'
+  surface-container-low: '#f2f3ff'
+  surface-container: '#eaedff'
+  surface-container-high: '#e2e7ff'
+  surface-container-highest: '#dae2fd'
+  on-surface: '#131b2e'
+  on-surface-variant: '#3d4a42'
+  inverse-surface: '#283044'
+  inverse-on-surface: '#eef0ff'
+  outline: '#6d7a72'
+  outline-variant: '#bccac0'
+  surface-tint: '#006c4a'
+  primary: '#006948'
+  on-primary: '#ffffff'
+  primary-container: '#00855d'
+  on-primary-container: '#f5fff7'
+  inverse-primary: '#68dba9'
+  secondary: '#006c4e'
+  on-secondary: '#ffffff'
+  secondary-container: '#97f5cc'
+  on-secondary-container: '#007353'
+  tertiary: '#3f6353'
+  on-tertiary: '#ffffff'
+  tertiary-container: '#577c6b'
+  on-tertiary-container: '#f5fff7'
+  error: '#ba1a1a'
+  on-error: '#ffffff'
+  error-container: '#ffdad6'
+  on-error-container: '#93000a'
+  primary-fixed: '#85f8c4'
+  primary-fixed-dim: '#68dba9'
+  on-primary-fixed: '#002114'
+  on-primary-fixed-variant: '#005137'
+  secondary-fixed: '#97f5cc'
+  secondary-fixed-dim: '#7bd8b1'
+  on-secondary-fixed: '#002115'
+  on-secondary-fixed-variant: '#00513a'
+  tertiary-fixed: '#c3ecd7'
+  tertiary-fixed-dim: '#a8cfbc'
+  on-tertiary-fixed: '#002115'
+  on-tertiary-fixed-variant: '#294e3f'
+  background: '#faf8ff'
+  on-background: '#131b2e'
+  surface-variant: '#dae2fd'
+typography:
+  display-currency:
+    fontFamily: Manrope
+    fontSize: 40px
+    fontWeight: '800'
+    lineHeight: 48px
+    letterSpacing: -0.03em
+  display-currency-mobile:
+    fontFamily: Manrope
+    fontSize: 32px
+    fontWeight: '800'
+    lineHeight: 40px
+    letterSpacing: -0.02em
+  headline-lg:
+    fontFamily: Manrope
+    fontSize: 30px
+    fontWeight: '700'
+    lineHeight: 38px
+    letterSpacing: -0.02em
+  headline-md:
+    fontFamily: Manrope
+    fontSize: 24px
+    fontWeight: '700'
+    lineHeight: 32px
+    letterSpacing: -0.015em
+  headline-sm:
+    fontFamily: Manrope
+    fontSize: 20px
+    fontWeight: '600'
+    lineHeight: 28px
+  title-md:
+    fontFamily: Manrope
+    fontSize: 16px
+    fontWeight: '600'
+    lineHeight: 24px
+  body-lg:
+    fontFamily: Manrope
+    fontSize: 16px
+    fontWeight: '400'
+    lineHeight: 26px
+  body-md:
+    fontFamily: Manrope
+    fontSize: 14px
+    fontWeight: '400'
+    lineHeight: 22px
+  body-sm:
+    fontFamily: Manrope
+    fontSize: 12px
+    fontWeight: '500'
+    lineHeight: 18px
+  label-lg:
+    fontFamily: Manrope
+    fontSize: 14px
+    fontWeight: '600'
+    lineHeight: 20px
+    letterSpacing: 0.01em
+  label-md:
+    fontFamily: Manrope
+    fontSize: 12px
+    fontWeight: '600'
+    lineHeight: 16px
+    letterSpacing: 0.02em
+  label-xs:
+    fontFamily: Manrope
+    fontSize: 10px
+    fontWeight: '700'
+    lineHeight: 14px
+    letterSpacing: 0.04em
+rounded:
+  sm: 0.25rem
+  DEFAULT: 0.5rem
+  md: 0.75rem
+  lg: 1rem
+  xl: 1.5rem
+  full: 9999px
+spacing:
+  gutter: 1rem
+  margin: 1rem
+  space-xs: 0.25rem
+  space-sm: 0.5rem
+  space-md: 1rem
+  space-lg: 1.5rem
+  space-xl: 2rem
+---
+
+## Brand & Style
+
+This design system is engineered specifically for university students navigating daily micro-finances, tuition dues, mess bills, tuition tutoring earnings, and split expenses across campus life in Bangladesh. The brand evokes financial clarity, accessibility, and calm confidence, eliminating the anxiety traditionally tied to budgeting tools.
+
+The aesthetic blends **Modern Minimalist Surface Architecture** with **Tactile Soft-Fintech Elements**:
+- **Clean & Uncluttered**: Abundant whitespace, low visual debt, and strict information hierarchy tailored for fast mobile scanning on campuses or transit.
+- **Friendly & Approachable**: Generous geometric radii, soft micro-tints, and conversational data visualization instead of rigid banking spreadsheets.
+- **Contextually Grounded**: Native integration of Mobile Financial Services (MFS) cues and the national currency sign (`৳`) treated as high-legibility geometric glyphs.
+
+## Colors
+
+The palette leverages restorative green tones symbolizing growth and financial balance, reinforced by specific regional transactional accents.
+
+### Core Swatches
+- **Primary (`#059669`)**: Emerald Green. Used for primary CTAs, active tab indicators, wallet balance headers, and positive transaction badges.
+- **Secondary (`#047857`)**: Forest Green. Used for pressed/hover states, high-contrast headings, and focused borders.
+- **Tertiary / Mint Accent (`#D1FAE5`)**: Soft Mint. Used for background fills on success alerts, savings progress tracks, and transaction tags.
+- **Canvas Neutral (`#F8F9FF`)**: Soft cool off-white. The base viewport surface preventing glare outdoors.
+- **Surface Neutral (`#FFFFFF`)**: Pure white. Reserved for interactive cards, sheets, and dialog surfaces.
+- **Border / Divider (`#E2E8F0`)**: Subtle cool gray for card outlines and table dividers.
+- **Text Tiers**:
+  - Heading & Primary Text: `#0F172A` (Slate 900)
+  - Secondary / Supporting: `#475569` (Slate 600)
+  - Muted / Placeholder: `#94A3B8` (Slate 400)
+
+### MFS Brand Integrations
+Used strictly for source tags, transfer logos, and balance-by-source chips:
+- **bKash**: `#E2136E` (Background Tint: `#FCE7F3`)
+- **Nagad**: `#F7941D` (Background Tint: `#FEF3C7`)
+- **Rocket**: `#8C3494` (Background Tint: `#F3E8FF`)
+
+## Typography
+
+The entire design system is powered by **Manrope**, taking advantage of its modern geometric balance and legible figures for financial summaries.
+
+### Typographic Rules:
+- **Currency Figures**: Numerical balances must pair `৳` with tabular numbers (`tnum`) to maintain clean baseline alignment during counter animations.
+- **Visual Weight**: Bold/ExtraBold weights are isolated to total balance aggregates and quick-action buttons. Body copy relies on Regular (`400`) and Medium (`500`) to keep dense ledgers uncluttered.
+
+## Layout & Spacing
+
+A mobile-first system scaled around an 8pt modular grid.
+
+### Layout Mechanics:
+- **Mobile (< 640px)**: 4-column fluid layout with `16px` outer canvas margins and `16px` gutters. Critical transaction actions anchor to a sticky bottom thumb zone with `16px` bottom inset plus safe-area-inset.
+- **Tablet (640px - 1024px)**: 8-column layout with `24px` margins and `16px` gutters. Dashboards reflow into a 2-column card architecture (Wallets & Analytics | Ledger & Budgets).
+- **Desktop (> 1024px)**: Fixed centered container maxing at `1120px` width over 12 columns with `24px` gutters.
+
+### Spacing Tokens:
+- `space-xs` (4px): Micro-gaps between badge icons and metric tags.
+- `space-sm` (8px): Spacing inside compact lists, input padding y-axis, chip spacing.
+- `space-md` (16px): Standard gap between ledger items, input fields, and inner card padding.
+- `space-lg` (24px): Padding inside primary metric hero cards and section header bottoms.
+- `space-xl` (32px): Vertical distance between distinct financial functional clusters (e.g., Accounts vs Recent Activity).
+
+## Elevation & Depth
+
+Visual hierarchy is maintained via **Tonal Stacking and Diffused Ambient Shadows**. The canvas avoids heavy black drop shadows, opting for soft, green- and slate-tinted ambient glows.
+
+### Elevation Hierarchy:
+- **Level 0 (Flat Canvas)**: `#F8F9FF` background. No shadow.
+- **Level 1 (Card & Content Containers)**: Surface `#FFFFFF` layered over canvas, framed by a `1px` border of `#E2E8F0`, with `box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04), 0 4px 16px -4px rgba(15, 23, 42, 0.02)`.
+- **Level 2 (Active/Floating Elements & Bottom Sheets)**: Surface `#FFFFFF` elevated over components, with `box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04)`.
+- **Level 3 (Primary Focus / Floating Action Button)**: Primary Emerald (`#059669`) with a contextual colored glow: `box-shadow: 0 8px 20px -4px rgba(5, 150, 105, 0.35)`.
+
+## Shapes
+
+The design system uses a friendly, high-radius architectural curve language that mirrors modern native hardware corners.
+
+### Shape Scale:
+- **Cards & Modal Sheets**: `rounded-xl` (`24px` / `1.5rem`) for main financial summary cards and bottom sheet dialogs; `rounded-lg` (`16px` / `1rem`) for secondary modules and sub-cards.
+- **Inputs & Interactive Controls**: `12px` to `16px` radius for text inputs and dropdown triggers.
+- **Pills & Badges**: Fully rounded circular radius (`9999px`) for MFS tags, categorization badges, and compact filter chips.
+
+## Components
+
+### Buttons
+- **Primary Action**: Emerald background (`#059669`), white text, `16px` corner radius, `14px` vertical padding. Hover/Active transitions to `#047857` with elevation-3 soft shadow.
+- **Secondary / Subdued**: Mint background (`#D1FAE5`), forest green text (`#047857`), `0px` border.
+- **Outline Action**: White background, `1.5px` border in `#E2E8F0`, slate text (`#0F172A`).
+
+### MFS Provider Chips
+- Rounded pill containers (`9999px`) displaying provider icon, title, and current balance.
+- State tokens change dynamic light borders according to source:
+  - bKash: Tint `#FCE7F3` with `#E2136E` accent text and dot indicator.
+  - Nagad: Tint `#FEF3C7` with `#F7941D` accent.
+  - Rocket: Tint `#F3E8FF` with `#8C3494` accent.
+
+### Transaction Ledger Items (Lists)
+- White surface, `16px` radius, `12px 16px` padding with a subtle `#E2E8F0` bottom boundary or card separation.
+- Leading: `40px` circular category avatar with soft tinted backgrounds (Food, Tuition, Transit).
+- Body: Two-line stack (Title in `title-md`, sub-info timestamp and MFS tag in `body-sm`).
+- Trailing: Bold amount display with `+` in `#059669` or `-` in `#0F172A`.
+
+### Financial Metric Cards
+- Background: `#FFFFFF` with `24px` radius and `1px` subtle outline in `#E2E8F0`.
+- Top row: Subtitle label (`label-md`) and micro-action icon.
+- Central row: Primary amount using `display-currency` (`৳ XX,XXX`).
+- Bottom row: Progress indicator or comparative pill tag (`+12% from last week`).
+
+### Input Fields
+- Surface: `#FFFFFF`, height `52px`, `12px` border radius, `1.5px` border in `#E2E8F0`.
+- Active / Focus: Border changes to `#059669` accompanied by a `3px` outer ring in `#D1FAE5`.
+- Leading icon for `৳` currency prefix fixed in `#475569`.
