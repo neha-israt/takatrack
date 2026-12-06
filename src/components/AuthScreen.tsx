@@ -1,17 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { Wallet, Mail, Lock, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 export const AuthScreen: React.FC = () => {
   const [isRegistering, setIsRegistering] = useState(false);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const isSubmittingRef = useRef(false);
 
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingRef.current || loading) return;
     setError(null);
     setMessage(null);
 
@@ -20,6 +23,7 @@ export const AuthScreen: React.FC = () => {
       return;
     }
 
+    isSubmittingRef.current = true;
     setLoading(true);
 
     try {
@@ -32,8 +36,8 @@ export const AuthScreen: React.FC = () => {
         if (signUpError) throw signUpError;
 
         if (data?.user && !data.session) {
-          setMessage('Registration successful! Please check your email to verify your account before logging in.');
-        } else {
+          setError("Your account was created, but automatic sign-in wasn't completed. Please try signing in.");
+        } else if (data?.session) {
           setMessage('Account created and logged in successfully!');
         }
       } else {
@@ -45,31 +49,47 @@ export const AuthScreen: React.FC = () => {
         if (signInError) throw signInError;
       }
     } catch (err: any) {
-      setError(err?.message || 'An authentication error occurred.');
+      if (err?.name === 'AbortError' || err?.message?.includes('aborted') || err?.message?.includes('signal timed out')) {
+        if (isRegistering) {
+          setError('Registration request timed out after 15 seconds. The account may have been created on the server despite the timeout. Please check your email inbox to verify your account or try signing in before registering again.');
+        } else {
+          setError('Sign in request timed out after 15 seconds. The request may have completed on the server despite the timeout. Please try again.');
+        }
+      } else {
+        setError(err?.message || 'An authentication error occurred.');
+      }
     } finally {
+      isSubmittingRef.current = false;
       setLoading(false);
     }
   };
 
-  const handleGoogleAuth = async () => {
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmittingRef.current || loading) return;
     setError(null);
     setMessage(null);
+
+    if (!email.trim()) {
+      setError('Please enter your email address.');
+      return;
+    }
+
+    isSubmittingRef.current = true;
     setLoading(true);
 
     try {
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.origin,
-        },
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin,
       });
 
-      if (oauthError) throw oauthError;
+      if (resetError) throw resetError;
+
+      setMessage('If an account exists with that email, a password reset link has been sent.');
     } catch (err: any) {
-      setError(
-        err?.message ||
-          'Google sign-in failed. Please ensure Google OAuth provider is configured in your Supabase dashboard.'
-      );
+      setError(err?.message || 'Failed to send password reset email. Please try again.');
+    } finally {
+      isSubmittingRef.current = false;
       setLoading(false);
     }
   };
@@ -94,23 +114,33 @@ export const AuthScreen: React.FC = () => {
         <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
           <div>
             <h2 className="text-xl font-bold text-slate-900">
-              {isRegistering ? 'Create Account' : 'Welcome Back'}
+              {isForgotPassword
+                ? 'Reset Password'
+                : isRegistering
+                ? 'Create Account'
+                : 'Welcome Back'}
             </h2>
             <p className="text-xs text-slate-500">
-              {isRegistering ? 'Sign up to sync your financials to the cloud' : 'Sign in to access your TakaTrack dashboard'}
+              {isForgotPassword
+                ? 'Enter your email to receive a reset link'
+                : isRegistering
+                ? 'Sign up to sync your financials to the cloud'
+                : 'Sign in to access your TakaTrack dashboard'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setIsRegistering(!isRegistering);
-              setError(null);
-              setMessage(null);
-            }}
-            className="text-xs font-bold text-[#059669] hover:underline"
-          >
-            {isRegistering ? 'Existing user? Sign In' : 'New user? Register'}
-          </button>
+          {!isForgotPassword && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsRegistering(!isRegistering);
+                setError(null);
+                setMessage(null);
+              }}
+              className="text-xs font-bold text-[#059669] hover:underline"
+            >
+              {isRegistering ? 'Existing user? Sign In' : 'New user? Register'}
+            </button>
+          )}
         </div>
 
         {/* Error Alert */}
@@ -129,89 +159,108 @@ export const AuthScreen: React.FC = () => {
           </div>
         )}
 
-        {/* Email & Password Form */}
-        <form onSubmit={handleEmailAuth} className="space-y-4">
-          <div>
-            <label className="text-xs font-bold text-slate-700 block mb-1">
-              Email Address
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@university.edu.bd"
-                className="w-full h-11 pl-10 pr-3.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] transition-all"
-                required
-              />
+        {isForgotPassword ? (
+          <form onSubmit={handleForgotPassword} className="space-y-4">
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="student@university.edu.bd"
+                  className="w-full h-11 pl-10 pr-3.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] transition-all"
+                  required
+                />
+              </div>
             </div>
-          </div>
 
-          <div>
-            <label className="text-xs font-bold text-slate-700 block mb-1">
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full h-11 pl-10 pr-3.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] transition-all"
-                required
-                minLength={6}
-              />
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-12 text-xs font-bold text-white bg-[#059669] hover:bg-[#047857] rounded-xl shadow-md shadow-[#059669]/25 transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50"
+            >
+              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>Send Reset Link</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsForgotPassword(false);
+                setError(null);
+                setMessage(null);
+              }}
+              className="w-full h-10 text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-xl transition-all"
+            >
+              Back to Sign In
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleEmailAuth} className="space-y-4">
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="student@university.edu.bd"
+                  className="w-full h-11 pl-10 pr-3.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] transition-all"
+                  required
+                />
+              </div>
             </div>
-          </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full h-12 text-xs font-bold text-white bg-[#059669] hover:bg-[#047857] rounded-xl shadow-md shadow-[#059669]/25 transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50"
-          >
-            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{isRegistering ? 'Register Account' : 'Sign In'}</span>
-          </button>
-        </form>
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-bold text-slate-700 block">
+                  Password
+                </label>
+                {!isRegistering && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsForgotPassword(true);
+                      setError(null);
+                      setMessage(null);
+                    }}
+                    className="text-[11px] font-bold text-[#059669] hover:underline"
+                  >
+                    Forgot Password?
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full h-11 pl-10 pr-3.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] transition-all"
+                  required
+                  minLength={6}
+                />
+              </div>
+            </div>
 
-        <div className="relative my-6">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-slate-100" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-2 text-slate-400 font-semibold text-[10px]">Or continue with</span>
-          </div>
-        </div>
-
-        {/* Google OAuth Button */}
-        <button
-          type="button"
-          onClick={handleGoogleAuth}
-          disabled={loading}
-          className="w-full h-11 text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-all flex items-center justify-center gap-2.5 active:scale-[0.98] disabled:opacity-50"
-        >
-          <svg className="w-4 h-4" viewBox="0 0 24 24">
-            <path
-              fill="#4285F4"
-              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.15v3.15C3.15 21.32 7.23 24 12 24z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.28 14.27c-.25-.72-.38-1.5-.38-2.27s.13-1.55.38-2.27V6.58H1.15C.42 8.04 0 9.68 0 11.4s.42 3.36 1.15 4.82l4.13-3.15z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.15 2.68 1.15 6.58l4.13 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
-            />
-          </svg>
-          <span>Continue with Google</span>
-        </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-12 text-xs font-bold text-white bg-[#059669] hover:bg-[#047857] rounded-xl shadow-md shadow-[#059669]/25 transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50"
+            >
+              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{isRegistering ? 'Register Account' : 'Sign In'}</span>
+            </button>
+          </form>
+        )}
       </div>
 
       {/* Footer Note */}

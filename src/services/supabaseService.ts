@@ -368,8 +368,10 @@ export interface UserDataPayload {
 }
 
 // Read-only fetchUserData function
-export async function fetchUserData(): Promise<UserDataPayload> {
-  const userId = await getCurrentUserId();
+export async function fetchUserData(userId: string): Promise<UserDataPayload> {
+  if (!userId) {
+    throw new Error('No user ID provided for fetchUserData.');
+  }
 
   const [
     walletsRes,

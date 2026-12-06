@@ -22,6 +22,7 @@ import { computeMigrationPlan } from './utils/migrationPlanner';
 type AppInitState =
   | 'loading_session'
   | 'auth_required'
+  | 'password_recovery_required'
   | 'checking_ownership'
   | 'ownership_claim_required'
   | 'ownership_conflict'
@@ -49,6 +50,11 @@ export default function App() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [cloudData, setCloudData] = useState<UserDataPayload | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordLoading, setPasswordLoading] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
 
   const seqIdRef = useRef<number>(0);
   const sessionResolvedRef = useRef<boolean>(false);
@@ -59,7 +65,7 @@ export default function App() {
     // 1. Register auth state change listener with synchronous state update and deferred user session handling
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+    } = supabase.auth.onAuthStateChange((event, currentSession) => {
       if (!mounted) return;
       sessionResolvedRef.current = true;
       seqIdRef.current += 1;
@@ -69,6 +75,11 @@ export default function App() {
       if (!currentSession) {
         setInitState('auth_required');
         setCloudData(null);
+        setErrorMessage(null);
+        setIsProcessing(false);
+      } else if (event === 'PASSWORD_RECOVERY') {
+        setCloudData(null);
+        setInitState('password_recovery_required');
         setErrorMessage(null);
         setIsProcessing(false);
       } else {
@@ -140,7 +151,45 @@ export default function App() {
     setCloudData(null);
 
     try {
-      const userId = currentSession.user.id;
+      // 1. Validate candidate session remotely before any local ownership check
+      const { data: { user }, error } = await supabase.auth.getUser();
+
+      if (currentSeq !== seqIdRef.current) return; // Stale request guard
+
+      if (error || !user) {
+        const status = (error as any)?.status;
+        const msg = error?.message?.toLowerCase() || '';
+        const isConfirmedInvalid =
+          status === 401 ||
+          msg.includes('jwt expired') ||
+          msg.includes('invalid jwt') ||
+          msg.includes('user from sub claim') ||
+          msg.includes('not found') ||
+          msg.includes('no authenticated user');
+
+        if (isConfirmedInvalid) {
+          // Confirmed invalid auth: local sign out cleanup and return to auth required
+          seqIdRef.current += 1;
+          setSession(null);
+          setInitState('auth_required');
+          setCloudData(null);
+          setErrorMessage('Your session has expired or is no longer valid. Please sign in again.');
+          try {
+            await supabase.auth.signOut({ scope: 'local' });
+          } catch (signOutErr) {
+            // Ignore local signout error
+          }
+          return;
+        } else {
+          // Ambiguous 403, network failure, timeout, server error -> retryable initialization error
+          setInitState('initialization_error');
+          setCloudData(null);
+          setErrorMessage(error?.message || 'Failed to connect or verify session with Supabase cloud.');
+          return;
+        }
+      }
+
+      const userId = user.id;
       const ownershipState = getLocalDataOwnershipState(userId);
 
       if (currentSeq !== seqIdRef.current) return; // Stale request guard
@@ -164,11 +213,11 @@ export default function App() {
           setCloudData(null);
           return;
         } else {
-          loadCloudData(currentSession, currentSeq);
+          loadCloudData(currentSession, userId, currentSeq);
           return;
         }
       } else if (ownershipState === 'owner') {
-        loadCloudData(currentSession, currentSeq);
+        loadCloudData(currentSession, userId, currentSeq);
         return;
       } else if (ownershipState === 'other_user') {
         setInitState('ownership_conflict');
@@ -184,18 +233,17 @@ export default function App() {
       if (currentSeq !== seqIdRef.current) return;
       setInitState('initialization_error');
       setCloudData(null);
-      setErrorMessage(err?.message || 'An unexpected error occurred during ownership verification.');
+      setErrorMessage(err?.message || 'An unexpected error occurred during session validation.');
     }
   };
 
-  const loadCloudData = async (currentSession: Session, currentSeq: number) => {
+  const loadCloudData = async (currentSession: Session, userId: string, currentSeq: number) => {
     if (currentSeq !== seqIdRef.current) return;
     setInitState('loading_cloud_data');
     setErrorMessage(null);
     setCloudData(null);
 
     try {
-      const userId = currentSession.user.id;
       let hasLocal = false;
       try {
         hasLocal = hasExistingLocalFinancialData();
@@ -220,7 +268,7 @@ export default function App() {
 
       if (currentSeq !== seqIdRef.current) return;
 
-      const data = await fetchUserData();
+      const data = await fetchUserData(userId);
 
       if (currentSeq !== seqIdRef.current) return;
 
@@ -262,7 +310,7 @@ export default function App() {
       claimLocalDataOwnership(session.user.id);
       if (currentSeq !== seqIdRef.current) return;
       setIsProcessing(false);
-      loadCloudData(session, currentSeq);
+      loadCloudData(session, session.user.id, currentSeq);
     } catch (err: any) {
       if (currentSeq !== seqIdRef.current) return;
       setIsProcessing(false);
@@ -296,6 +344,50 @@ export default function App() {
     }
   };
 
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordLoading) return;
+    setPasswordError(null);
+    setPasswordSuccess(null);
+
+    if (!newPassword || !confirmPassword) {
+      setPasswordError('Please fill in both password fields.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPasswordError('Password must be at least 6 characters long.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Passwords do not match.');
+      return;
+    }
+
+    setPasswordLoading(true);
+    const currentSeq = ++seqIdRef.current;
+
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (currentSeq !== seqIdRef.current) return;
+      if (error) throw error;
+
+      setPasswordSuccess('Password updated successfully! Loading your dashboard...');
+      setTimeout(() => {
+        if (currentSeq !== seqIdRef.current) return;
+        if (session) {
+          handleUserSession(session, currentSeq);
+        }
+      }, 1500);
+    } catch (err: any) {
+      if (currentSeq !== seqIdRef.current) return;
+      setPasswordError(err?.message || 'Failed to update password. Please try again.');
+    } finally {
+      if (currentSeq === seqIdRef.current) {
+        setPasswordLoading(false);
+      }
+    }
+  };
+
   // Render States
   if (initState === 'loading_session' || initState === 'checking_ownership' || initState === 'loading_cloud_data') {
     const loadingText =
@@ -314,6 +406,80 @@ export default function App() {
           <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
             {loadingText}
           </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (initState === 'password_recovery_required') {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-6">
+        <div className="bg-white rounded-3xl max-w-md w-full p-7 sm:p-8 shadow-xl border border-slate-100">
+          <div className="mb-6 pb-4 border-b border-slate-100">
+            <h2 className="text-xl font-bold text-slate-900">Set New Password</h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Please enter your new password below to secure your TakaTrack account.
+            </p>
+          </div>
+
+          {passwordError && (
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-2.5 text-xs text-red-700 animate-in fade-in">
+              <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+              <span>{passwordError}</span>
+            </div>
+          )}
+
+          {passwordSuccess && (
+            <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-start gap-2.5 text-xs text-emerald-800 animate-in fade-in">
+              <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
+              <span>{passwordSuccess}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleUpdatePassword} className="space-y-4">
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                New Password
+              </label>
+              <div className="relative">
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full h-11 px-3.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] transition-all"
+                  required
+                  minLength={6}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                Confirm New Password
+              </label>
+              <div className="relative">
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full h-11 px-3.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] transition-all"
+                  required
+                  minLength={6}
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={passwordLoading || !!passwordSuccess}
+              className="w-full h-12 text-xs font-bold text-white bg-[#059669] hover:bg-[#047857] rounded-xl shadow-md shadow-[#059669]/25 transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50"
+            >
+              {passwordLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>Update Password</span>
+            </button>
+          </form>
         </div>
       </div>
     );
